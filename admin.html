@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Admin · The Great Tree Hunt</title>
+  <meta name="robots" content="noindex">
+  <meta name="theme-color" content="#1f5132">
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&family=Nunito:wght@400;700;800;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+  <style>
+    #admin { max-width: 980px; margin: 0 auto; padding: 16px 16px 60px; }
+    .a-head { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; padding: 8px 0 14px; }
+    .a-head h1 { margin: 0; font-size: 1.5rem; }
+    .a-tabs { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 6px; margin-bottom: 14px; }
+    .a-tabs button { flex: none; min-height: 46px; padding: 0 16px; border-radius: 999px; border: 0; background: #fff; box-shadow: var(--shadow); font-weight: 800; color: var(--green); cursor: pointer; }
+    .a-tabs button[aria-selected="true"] { background: var(--green); color: #fff; }
+    .chips { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
+    .chips button { min-height: 40px; padding: 0 14px; border-radius: 999px; border: 2px solid var(--green-soft); background: #fff; font-weight: 800; color: var(--green); cursor: pointer; }
+    .chips button[aria-pressed="true"] { border-color: var(--red); color: var(--red); }
+    .pgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 12px; }
+    .pcard { background: #fff; border-radius: 16px; box-shadow: var(--shadow); overflow: hidden; display: flex; flex-direction: column; }
+    .pcard.hidden-photo { opacity: .5; }
+    .pcard .thumb { aspect-ratio: 1; background: #eee; border: 0; padding: 0; cursor: zoom-in; }
+    .pcard .thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .pcard .meta { padding: 10px 12px; font-size: .85rem; flex: 1; }
+    .pcard .meta strong { display: block; color: var(--green); }
+    .pcard .acts { display: grid; grid-template-columns: repeat(3, 1fr); border-top: 1px solid #eee; }
+    .pcard .acts button { min-height: 44px; border: 0; background: #fff; cursor: pointer; font-weight: 800; font-size: .8rem; color: var(--ink); }
+    .pcard .acts button[aria-pressed="true"] { background: var(--gold-soft); }
+    .pill { display: inline-block; border-radius: 999px; padding: 2px 10px; font-size: .75rem; font-weight: 800; margin-top: 4px; }
+    .pill.pub { background: #dff3e4; color: #1f5132; }
+    .pill.priv { background: #f3e6e4; color: #962d22; }
+    .pill.st { background: var(--gold-soft); color: #7a4a26; }
+    .form-grid { display: grid; gap: 14px; }
+    .form-grid label { font-weight: 800; color: var(--green); display: block; margin-bottom: 4px; }
+    .hint { color: var(--muted); font-size: .85rem; font-weight: 400; }
+    .item { background: #fff; border-radius: 16px; box-shadow: var(--shadow); padding: 14px; display: grid; gap: 10px; }
+    .item .top { display: flex; gap: 10px; align-items: center; }
+    .item .emoji-in { width: 64px; text-align: center; font-size: 1.6rem; padding: 6px; }
+    .item textarea { min-height: 70px; resize: vertical; }
+    .item .tools { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+    .item .tools button { min-height: 40px; padding: 0 12px; border-radius: 10px; border: 0; background: var(--green-soft); color: var(--green); font-weight: 800; cursor: pointer; }
+    .item .tools button.danger { background: #f8e1de; color: var(--red-dark); }
+    .checks { display: flex; gap: 14px; flex-wrap: wrap; font-weight: 700; }
+    .checks label { display: flex; gap: 6px; align-items: center; min-height: 40px; }
+    .checks input { width: 22px; height: 22px; }
+    .sample-tag { background: var(--gold); color: var(--ink); border-radius: 999px; padding: 2px 10px; font-weight: 800; font-size: .75rem; }
+    .savebar { position: sticky; bottom: 0; background: rgba(251,246,236,.96); padding: 12px 0; display: flex; gap: 10px; align-items: center; z-index: 5; }
+    .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; }
+    .stat { background: #fff; border-radius: 16px; box-shadow: var(--shadow); padding: 16px; text-align: center; }
+    .stat b { display: block; font-family: Fredoka, sans-serif; font-size: 2.2rem; color: var(--red); }
+    .bar { display: grid; grid-template-columns: 180px 1fr 40px; gap: 8px; align-items: center; font-size: .9rem; margin: 6px 0; }
+    .bar span.track { background: var(--green-soft); border-radius: 999px; height: 14px; overflow: hidden; }
+    .bar span.track i { display: block; height: 100%; background: var(--green-2); border-radius: 999px; }
+    .logo-preview { max-height: 90px; max-width: 260px; background: repeating-conic-gradient(#eee 0 25%, #fff 0 50%) 0 0 / 16px 16px; border-radius: 8px; padding: 6px; }
+    .signs { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px; }
+    .sign-card { background: #fff; border-radius: 16px; box-shadow: var(--shadow); padding: 16px; text-align: center; }
+    .sign-card .qr svg, .sign-card .qr img { width: 160px; height: 160px; }
+    #print-area { display: none; }
+    @media print {
+      body { background: #fff; }
+      body > *:not(#print-area) { display: none !important; }
+      #print-area { display: block; }
+      .print-sign { page-break-after: always; text-align: center; padding: 30px; font-family: Fredoka, Nunito, sans-serif; }
+      .print-sign h1 { font-size: 44pt; color: #1f5132; margin: 10px 0; }
+      .print-sign p { font-size: 20pt; }
+      .print-sign .qr svg, .print-sign .qr img { width: 9cm; height: 9cm; }
+      .print-sign .pip-wrap { width: 4cm; margin: 0 auto; }
+      .print-sign .brand-logo { max-height: 3cm; }
+    }
+  </style>
+</head>
+<body>
+  <div id="ribbon"></div>
+  <main id="admin"></main>
+  <div id="print-area"></div>
+  <script src="qrcode.js"></script>
+  <script src="config.js"></script>
+  <script src="api.js"></script>
+  <script src="pip.js"></script>
+  <script src="admin.js"></script>
+</body>
+</html>
