@@ -118,9 +118,53 @@ function publicConfig_() {
       cfg.logo = 'data:' + blob.getContentType() + ';base64,' + Utilities.base64Encode(blob.getBytes());
     } catch (e) { /* logo missing */ }
   }
+  (cfg.landmarks || []).forEach((l) => { l.photo = l.photoFileId ? fileAsDataUrl_(l.photoFileId) : ''; });
   const out = JSON.stringify(cfg);
   if (out.length < 95000) cache.put('config', out, 300);
   return cfg;
+}
+
+function fileAsDataUrl_(id) {
+  const cache = CacheService.getScriptCache();
+  const hit = cache.get('img_' + id);
+  if (hit) return hit;
+  try {
+    const blob = DriveApp.getFileById(id).getBlob();
+    const url = 'data:' + blob.getContentType() + ';base64,' + Utilities.base64Encode(blob.getBytes());
+    if (url.length < 95000) cache.put('img_' + id, url, 21600);
+    return url;
+  } catch (e) { return ''; }
+}
+
+function landmarkFolder_() {
+  const props = PropertiesService.getScriptProperties();
+  const id = props.getProperty('LANDMARK_FOLDER_ID');
+  const f = id && tryFolder_(id);
+  if (f) return f;
+  const nf = DriveApp.getFolderById(props.getProperty('ROOT_FOLDER_ID')).createFolder('Landmark photos');
+  props.setProperty('LANDMARK_FOLDER_ID', nf.getId());
+  return nf;
+}
+
+// Landmark photos live in Drive. The settings only keep each photo's file id.
+function saveLandmarkPhotos_(cfg) {
+  const before = {};
+  (readConfig_().landmarks || []).forEach((l) => { if (l.photoFileId) before[l.photoFileId] = true; });
+  (cfg.landmarks || []).forEach((l) => {
+    const photo = String(l.photo || '');
+    if (l.photoChanged || (photo && !l.photoFileId)) {
+      l.photoFileId = '';
+      const m = photo.match(/^data:(image\/(?:jpeg|png|webp));base64,(.+)$/);
+      if (m) {
+        const file = landmarkFolder_().createFile(Utilities.newBlob(Utilities.base64Decode(m[2]), m[1], str_(l.name, 60) || 'landmark'));
+        l.photoFileId = file.getId();
+      }
+    }
+    delete l.photo; delete l.photoChanged;
+  });
+  const keep = {};
+  (cfg.landmarks || []).forEach((l) => { if (l.photoFileId) keep[l.photoFileId] = true; });
+  Object.keys(before).forEach((id) => { if (!keep[id]) { try { DriveApp.getFileById(id).setTrashed(true); } catch (e) {} } });
 }
 
 function saveConfig_(cfg) {
@@ -143,6 +187,7 @@ function saveConfig_(cfg) {
         props.setProperty('LOGO_FILE_ID', file.getId());
       }
     }
+    saveLandmarkPhotos_(cfg);
     const text = JSON.stringify(cfg);
     if (text.length > 49000) throw new Error('Too much text. Try shortening some clues.');
     SpreadsheetApp.getActiveSpreadsheet().getSheetByName(SHEET_CONFIG).getRange('B2').setValue(text);

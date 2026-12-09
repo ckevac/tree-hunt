@@ -38,6 +38,7 @@ Do this in the Google account that should own the photos. Ideally that's the far
 **Where things are kept:**
 - **Photos:** Google Drive, in the **Great Tree Hunt** folder. That folder has two subfolders: *OK to post publicly* and *owners only*.
 - **Consent:** every photo's row in the **Photos** tab of the sheet records the family's consent choice. Each file's Drive description also records it.
+- **Landmark photos:** the *Landmark photos* folder inside **Great Tree Hunt**.
 - **Settings:** the **Settings** tab of the sheet. Edit them in the admin panel, not in the sheet.
 
 **To change the passcode later:** in Apps Script, open the `changePasscode` function, type the new passcode, choose `changePasscode` in the function menu, and click Run.

@@ -47,7 +47,7 @@
     return (CFG.challenges || []).filter((c) => !c.hidden && (!c.trails || c.trails.includes(trail || "trail")));
   }
   function activeLandmarks() { return (CFG.landmarks || []).filter((l) => l.active !== false); }
-  function landmarkAsChallenge(l) { return { id: l.id, emoji: l.emoji || "📍", title: l.name, clue: l.clue, badge: l.badge || l.name, landmark: true }; }
+  function landmarkAsChallenge(l) { return { id: l.id, emoji: l.emoji || "📍", title: l.name, clue: l.clue, badge: l.badge || l.name, photo: l.photo || "", landmark: true }; }
   function allItems() {
     const t = S.crew ? S.crew.trail : "trail";
     return challengesFor(t).concat(activeLandmarks().map(landmarkAsChallenge));
@@ -227,6 +227,7 @@
   function tileHtml(c, cls) {
     const d = S.done[c.id];
     if (d && d.thumb) return `<button class="tile done ${cls}" data-go="c/${encodeURIComponent(c.id)}" aria-label="${esc(c.title)}, done"><img src="${d.thumb}" alt=""><span class="check" aria-hidden="true">✓</span></button>`;
+    if (c.photo) return `<button class="tile has-photo ${cls}" data-go="c/${encodeURIComponent(c.id)}" aria-label="${esc(c.title)}"><img src="${esc(c.photo)}" alt=""><span class="t">${esc(c.title)}</span></button>`;
     return `<button class="tile ${cls}" data-go="c/${encodeURIComponent(c.id)}" aria-label="${esc(c.title)}"><span class="emo" aria-hidden="true">${esc(c.emoji || "⭐")}</span><span class="t">${esc(c.title)}</span></button>`;
   }
 
@@ -262,7 +263,7 @@
     const d = S.done[c.id];
     app.innerHTML = `${topbar()}<section class="screen stack challenge-hero">
       <div><span class="tag">${c.landmark ? "📍 Landmark" : c.fact ? "🔎 Tree Detective" : "📸 Photo challenge"}</span></div>
-      <div class="emoji-circle" aria-hidden="true">${esc(c.emoji || "⭐")}</div>
+      ${c.photo ? `<figure class="landmark-photo"><img src="${esc(c.photo)}" alt="Photo of ${esc(c.title)}"><figcaption>👀 Look for this!</figcaption></figure>` : `<div class="emoji-circle" aria-hidden="true">${esc(c.emoji || "⭐")}</div>`}
       <h1>${esc(c.title)}</h1>
       <p class="clue">${esc(c.clue)}</p>
       <button class="btn btn-ghost btn-small" style="margin:0 auto" data-act="speak">🔊 Read it to me</button>

@@ -154,11 +154,25 @@
     });
   }
 
+  // Landmark photos: cropped to a square and kept small so the hunt loads fast in the field.
+  function shrinkPhoto(file) {
+    return new Promise((res, rej) => {
+      const url = URL.createObjectURL(file); const img = new Image();
+      img.onload = () => {
+        const size = 600, side = Math.min(img.width, img.height);
+        const c = document.createElement("canvas"); c.width = c.height = size;
+        c.getContext("2d").drawImage(img, (img.width - side) / 2, (img.height - side) / 2, side, side, 0, 0, size, size);
+        URL.revokeObjectURL(url); res(c.toDataURL("image/jpeg", 0.72));
+      };
+      img.onerror = rej; img.src = url;
+    });
+  }
+
   /* ---------------- landmarks ---------------- */
   function paneLandmarks() {
     const pane = $("#pane");
     const list = draft.landmarks;
-    pane.innerHTML = `<div class="card" style="margin-bottom:14px"><p style="margin:0">Landmarks show up on every family's card under <b>📍 Landmark Quest</b>. Add a spot on the farm, a clue for finding it, and the badge families earn. Turn a landmark off to hide it without deleting it.</p>
+    pane.innerHTML = `<div class="card" style="margin-bottom:14px"><p style="margin:0">Landmarks show up on every family's card under <b>📍 Landmark Quest</b>. Add a spot on the farm, a photo of it so families know what to look for, a clue, and the badge they earn. Turn a landmark off to hide it without deleting it.</p>
         ${list.some((l) => l.sample) ? `<p style="margin:10px 0 0"><span class="sample-tag">SAMPLE</span> These are made-up examples for showing the owners. Edit them into real spots or delete them before opening day.</p>` : ""}</div>
       <div class="stack" id="items">${list.map((l, i) => itemEditor(l, i, "landmark")).join("")}</div>
       <button class="btn btn-ghost" data-a="add" style="margin-top:14px">➕ Add a landmark</button>
@@ -186,6 +200,13 @@
         <input class="input" data-f="${isLm ? "name" : "title"}" value="${esc(name)}" aria-label="Name" placeholder="${isLm ? "e.g. The Big Red Barn" : "Challenge name"}">
         ${it.sample ? `<span class="sample-tag">SAMPLE</span>` : ""}
       </div>
+      ${isLm ? `<div class="lm-photo">
+        ${it.photo ? `<img src="${esc(it.photo)}" alt="Photo of ${esc(name)}">` : `<div class="lm-empty">No photo yet. Families will see the emoji.</div>`}
+        <div class="tools">
+          <label class="btn btn-green btn-small" for="lmp-${i}">📷 ${it.photo ? "Change photo" : "Add a photo"}</label>
+          <input id="lmp-${i}" type="file" accept="image/*" class="sr-only" data-lmphoto>
+          ${it.photo ? `<button data-lmremove>Remove photo</button>` : ""}
+        </div></div>` : ""}
       <label class="hint">Clue families see<textarea class="input" data-f="clue">${esc(it.clue)}</textarea></label>
       <label class="hint">Badge name<input class="input" data-f="badge" value="${esc(it.badge)}"></label>
       ${isLm ? "" : `<label class="hint">Did you know? fact (optional, makes it a Tree Detective challenge)<textarea class="input" data-f="fact">${esc(it.fact || "")}</textarea></label>
@@ -201,6 +222,13 @@
   function bindItems(key) {
     const pane = $("#pane");
     const isLm = key === "landmarks";
+    pane.addEventListener("change", async (e) => {
+      if (!e.target.matches("[data-lmphoto]")) return;
+      const f = e.target.files[0]; if (!f) return;
+      const it = draft.landmarks[Number(e.target.closest(".item").dataset.i)];
+      try { it.photo = await shrinkPhoto(f); it.photoChanged = true; delete it.sample; render(); markDirty(); toast("Photo added. Tap Save landmarks to publish it."); }
+      catch (er) { toast("That photo didn't work. Try a JPG or PNG."); }
+    });
     pane.addEventListener("input", (e) => {
       const box = e.target.closest(".item"); if (!box) return;
       const it = draft[key][Number(box.dataset.i)];
@@ -285,6 +313,10 @@
       if (j < 0 || j >= arr.length) return;
       [arr[i], arr[j]] = [arr[j], arr[i]]; markDirty(); render(); markDirty(); return;
     }
+    if (b.hasAttribute("data-lmremove")) {
+      const it = draft.landmarks[Number(b.closest(".item").dataset.i)];
+      it.photo = ""; it.photoChanged = true; render(); markDirty(); return;
+    }
     if (b.hasAttribute("data-del")) {
       if (!b.dataset.armed) { b.dataset.armed = "1"; b.textContent = "Tap again to delete"; setTimeout(() => { if (b.isConnected) { b.textContent = "🗑️ Delete"; delete b.dataset.armed; } }, 3500); return; }
       draft[key].splice(Number(b.closest(".item").dataset.i), 1); markDirty(); render(); markDirty(); return;
@@ -306,7 +338,7 @@
         draft.landmarks.forEach((l) => { if (!l.badge) l.badge = l.name; });
         draft.challenges.forEach((c) => { if (!c.badge) c.badge = c.title; });
         b.disabled = true; b.textContent = "Saving…";
-        try { await call("saveConfig", { config: draft }); CFG = clone(draft); dirty = false; toast("Saved! Families will see it next time they open the hunt."); render(); }
+        try { await call("saveConfig", { config: draft }); draft.landmarks.forEach((l) => delete l.photoChanged); CFG = clone(draft); dirty = false; toast("Saved! Families will see it next time they open the hunt."); render(); }
         catch (er) { toast("Couldn't save: " + er.message); b.disabled = false; b.textContent = "💾 Save"; }
         break;
       }
