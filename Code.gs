@@ -11,7 +11,7 @@
  *   4. Copy the web app URL (ends in /exec) into config.js on the website.
  */
 
-const FIRST_ADMIN_PASSCODE = 'change-me-please';
+const FIRST_ADMIN_PASSCODE = 'trees';
 
 const SHEET_PHOTOS = 'Photos';
 const SHEET_EVENTS = 'Events';
