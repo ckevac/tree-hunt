@@ -6,7 +6,7 @@
    where everything is saved only on this device.
    ========================================================= */
 window.HUNT_SETTINGS = {
-  API_URL: "",
+  API_URL: "https://script.google.com/macros/s/AKfycbz_GeCAgKnUP9BUDKepEog-rMr6msHhQDfGIkrhLj7MWdexbo0956GWxqeMp9TFZ15-/exec",
   SEASON: "2026"
 };
 
